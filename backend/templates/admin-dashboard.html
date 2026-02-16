@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lead Intelligence | Executive Dashboard</title>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .glass-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+            transition: all 0.2s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.04);
+        }
+
+        .status-pill {
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .HOT {
+            background: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+
+        .WARM {
+            background: #fef3c7;
+            color: #d97706;
+            border: 1px solid #fde68a;
+        }
+
+        .COLD {
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+        }
+
+        .modal-overlay {
+            backdrop-filter: blur(4px);
+            background: rgba(15, 23, 42, 0.3);
+        }
+
+        .sort-header {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .sort-header:hover {
+            color: #4f46e5;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen">
+
+    <nav class="bg-white border-b border-slate-200 px-8 py-5 flex justify-between items-center sticky top-0 z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-lg">
+                L</div>
+            <h1 class="text-lg font-bold tracking-tight text-slate-900">Lead Intelligence <span
+                    class="text-indigo-600">Pro</span></h1>
+        </div>
+        <div class="text-[10px] mono font-bold text-slate-400 uppercase tracking-widest">
+            Executive View
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto p-8">
+        <div class="flex justify-between items-end mb-8">
+            <button onclick="exportCSV()"
+                class="ml-3 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-black transition shadow-lg flex items-center gap-2">
+                ⬇ Export CSV
+            </button>
+            <div>
+                <p class="text-sm text-slate-500 font-medium">Performance Overview</p>
+                <h2 class="text-3xl font-bold text-slate-900 tracking-tight">Lead Pipeline</h2>
+            </div>
+            <button onclick="loadLeads()"
+                class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 transition shadow-lg shadow-indigo-100 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                Sync Data
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-rose-500">
+                <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">High Intent</p>
+                <div class="flex items-end gap-2">
+                    <span id="hotCount" class="text-3xl font-bold text-slate-900">0</span>
+                    <span class="text-rose-500 text-xs font-bold mb-1">HOT</span>
+                </div>
+            </div>
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-amber-500">
+                <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">Considering</p>
+                <div class="flex items-end gap-2">
+                    <span id="warmCount" class="text-3xl font-bold text-slate-900">0</span>
+                    <span class="text-amber-500 text-xs font-bold mb-1">WARM</span>
+                </div>
+            </div>
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-slate-400">
+                <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">Long Term</p>
+                <div class="flex items-end gap-2">
+                    <span id="coldCount" class="text-3xl font-bold text-slate-900">0</span>
+                    <span class="text-slate-400 text-xs font-bold mb-1">COLD</span>
+                </div>
+            </div>
+            <div class="glass-card p-6 rounded-2xl bg-slate-900 border-none shadow-xl shadow-slate-200">
+                <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">Total Leads</p>
+                <div class="flex items-end gap-2">
+                    <span id="totalCount" class="text-3xl font-bold text-white">0</span>
+                    <span class="text-indigo-400 text-xs font-bold mb-1">TOTAL</span>
+                </div>
+            </div>
+        </div>
+        <!-- QUICK FILTERS -->
+        <div class="flex gap-2 mb-4">
+            <button onclick="applyFilter('ALL')" id="filterALL"
+                class="filter-btn bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold">
+                All
+            </button>
+
+            <button onclick="applyFilter('HOT')" id="filterHOT"
+                class="filter-btn bg-white border border-rose-300 text-rose-600 px-4 py-2 rounded-lg text-xs font-bold">
+                🔥 HOT
+            </button>
+
+            <button onclick="applyFilter('WARM')" id="filterWARM"
+                class="filter-btn bg-white border border-amber-300 text-amber-600 px-4 py-2 rounded-lg text-xs font-bold">
+                ⚠️ WARM
+            </button>
+
+            <button onclick="applyFilter('COLD')" id="filterCOLD"
+                class="filter-btn bg-white border border-slate-300 text-slate-600 px-4 py-2 rounded-lg text-xs font-bold">
+                ❄️ COLD
+            </button>
+        </div>
+        <div class="glass-card rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/50 border-b border-slate-100">
+                            <th onclick="sortLeads('name')"
+                                class="sort-header px-6 py-4 text-[10px] uppercase font-bold tracking-widest text-slate-500">
+                                Lead Name ↕</th>
+                            <th onclick="sortLeads('business_sector')"
+                                class="sort-header px-6 py-4 text-[10px] uppercase font-bold tracking-widest text-slate-500">
+                                Sector ↕</th>
+                            <th class="px-6 py-4 text-[10px] uppercase font-bold tracking-widest text-slate-500">Scale
+                            </th>
+                            <th onclick="sortLeads('lead_status')"
+                                class="sort-header px-6 py-4 text-[10px] uppercase font-bold tracking-widest text-slate-500">
+                                Priority ↕</th>
+                            <th class="px-6 py-4 text-[10px] uppercase font-bold tracking-widest text-slate-500">Urgency
+                            </th>
+                            <th class="px-6 py-4 text-[10px] uppercase font-bold tracking-widest text-slate-500">
+                                Captured</th>
+                            <th
+                                class="px-6 py-4 text-[10px] uppercase font-bold tracking-widest text-slate-500 text-right">
+                                Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leadsTable" class="divide-y divide-slate-50"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay fixed inset-0 z-50 hidden flex items-center justify-center p-4" id="leadModal">
+        <div
+            class="bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div class="p-8 border-b border-slate-100 flex justify-between items-start">
+                <div>
+                    <h2 id="modalName" class="text-2xl font-bold text-slate-900"></h2>
+                    <div class="flex items-center gap-4 mt-2">
+                        <p id="modalEmail" class="text-sm text-indigo-600 font-medium"></p>
+                        <a id="sendEmailBtn" href="#"
+                            class="text-xs px-3 py-1 border border-indigo-600 text-indigo-600 rounded-lg hover:bg-indigo-50 font-bold transition flex items-center gap-1">
+                            ✉ Send Email
+                        </a>
+                    </div>
+                </div>
+                <button onclick="closeModal()" class="p-2 hover:bg-slate-100 rounded-full transition text-slate-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="M6 18L18 6M6 6l12 12" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-8 max-h-[60vh] overflow-y-auto custom-scrollbar">
+                <div class="grid grid-cols-2 gap-8 mb-8">
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">Business
+                                Sector</p>
+                            <p id="modalBusiness" class="text-sm font-semibold text-slate-700"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">Company Size
+                            </p>
+                            <p id="modalSize" class="text-sm font-semibold text-slate-700"></p>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">Lead Urgency
+                            </p>
+                            <p id="modalUrgency" class="text-sm font-semibold text-slate-700"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">Current
+                                Status</p>
+                            <span id="modalStatus" class="status-pill"></span>
+                        </div>
+                        <!-- ADMIN OVERRIDE -->
+                        <div class="mt-4">
+                            <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">
+                                Override Priority
+                            </p>
+
+                            <div class="flex gap-3 items-center">
+                                <select id="statusSelect"
+                                    class="border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold">
+                                    <option value="HOT">🔥 HOT</option>
+                                    <option value="WARM">⚠️ WARM</option>
+                                    <option value="COLD">❄️ COLD</option>
+                                </select>
+
+                                <button onclick="saveStatusOverride()"
+                                    class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-indigo-700 transition">
+                                    Save
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-4">Interview Responses
+                    </p>
+                    <ul class="space-y-3" id="modalAnswers"></ul>
+                </div>
+            </div>
+            <!-- ACTIVITY TIMELINE -->
+            <div class="mt-8">
+                <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-4">
+                    Activity
+                </p>
+                <ul id="activityTimeline" class="space-y-2 text-sm text-slate-700"></ul>
+            </div>
+
+            <div class="p-6 bg-slate-50 flex justify-end">
+                <button onclick="closeModal()"
+                    class="bg-slate-900 text-white px-8 py-2.5 rounded-xl text-sm font-bold hover:bg-black transition">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let activityLog = {};
+        let activeFilter = "ALL";
+        const API_BASE = "http://127.0.0.1:5000/api";
+        let leadsData = [];
+        let sortDirection = 1;
+        let currentLeadId = null;
+
+        async function loadLeads() {
+            try {
+                const res = await fetch(API_BASE + "/leads");
+                leadsData = await res.json();
+                renderTable(leadsData);
+                updateCounts(leadsData);
+                applyFilter("ALL");
+            } catch (err) { console.error("Sync failed:", err); }
+        }
+
+        function renderTable(data) {
+            const table = document.getElementById("leadsTable");
+            table.innerHTML = "";
+            data.forEach(lead => {
+                const row = document.createElement("tr");
+                row.className = "hover:bg-slate-50/50 transition-colors group";
+                row.innerHTML = `
+                    <td class="px-6 py-4 text-sm font-bold text-slate-900">${lead.name}</td>
+                    <td class="px-6 py-4 text-sm text-slate-600">${lead.business_sector}</td>
+                    <td class="px-6 py-4 text-sm text-slate-600">${lead.company_size}</td>
+                    <td class="px-6 py-4 space-y-1">
+    <span class="status-pill ${lead.lead_status}">
+        ${lead.lead_status}
+    </span>
+
+    ${lead.lead_status !== "COLD" ? `
+        <div class="text-[10px] font-bold text-indigo-500 uppercase tracking-wider">
+            📧 Contacted
+        </div>
+    ` : ""}
+</td>
+                    <td class="px-6 py-4 text-sm text-slate-600">${lead.urgency}</td>
+                    <td class="px-6 py-4 text-xs mono text-slate-400">${new Date(lead.created_at).toLocaleDateString()}</td>
+                    <td class="px-6 py-4 text-right">
+                        <button onclick="openLead(${lead.lead_id})" class="text-indigo-600 hover:text-indigo-900 font-bold text-xs uppercase tracking-wider">View Details</button>
+                    </td>
+                `;
+                table.appendChild(row);
+            });
+        }
+
+        function sortLeads(key) {
+            sortDirection *= -1;
+            leadsData.sort((a, b) => {
+                let valA = a[key].toString().toLowerCase();
+                let valB = b[key].toString().toLowerCase();
+
+                if (key === 'lead_status') {
+                    const order = { 'HOT': 3, 'WARM': 2, 'COLD': 1 };
+                    return (order[a[key]] - order[b[key]]) * sortDirection;
+                }
+
+                if (valA < valB) return -1 * sortDirection;
+                if (valA > valB) return 1 * sortDirection;
+                return 0;
+            });
+            renderTable(leadsData);
+        }
+        function applyFilter(status) {
+            activeFilter = status;
+
+            // Highlight active button
+            document.querySelectorAll(".filter-btn").forEach(btn => {
+                btn.classList.remove("bg-slate-900", "text-white");
+                btn.classList.add("bg-white");
+            });
+
+            const activeBtn = document.getElementById("filter" + status);
+            if (activeBtn) {
+                activeBtn.classList.remove("bg-white");
+                activeBtn.classList.add("bg-slate-900", "text-white");
+            }
+
+            // Filter data
+            const filtered =
+                status === "ALL"
+                    ? leadsData
+                    : leadsData.filter(l => l.lead_status === status);
+
+            renderTable(filtered);
+        }
+
+        function exportCSV() {
+            // Use filtered data if a filter is active, else all data
+            const dataToExport =
+                activeFilter === "ALL"
+                    ? leadsData
+                    : leadsData.filter(l => l.lead_status === activeFilter);
+
+            if (!dataToExport.length) {
+                alert("No leads to export");
+                return;
+            }
+
+            const headers = [
+                "Name",
+                "Email",
+                "Business Sector",
+                "Company Size",
+                "Priority",
+                "Urgency",
+                "Created Date"
+            ];
+
+            const rows = dataToExport.map(lead => [
+                lead.name || "",
+                lead.email || "",
+                lead.business_sector || "",
+                lead.company_size || "",
+                lead.lead_status || "",
+                lead.urgency || "",
+                new Date(lead.created_at).toLocaleDateString()
+            ]);
+
+            let csvContent =
+                headers.join(",") + "\n" +
+                rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `leads_export_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+
+            URL.revokeObjectURL(url);
+        }
+
+        function updateCounts(data) {
+            let hot = 0, warm = 0, cold = 0;
+            data.forEach(l => {
+                if (l.lead_status === "HOT") hot++;
+                else if (l.lead_status === "WARM") warm++;
+                else if (l.lead_status === "COLD") cold++;
+            });
+            document.getElementById("hotCount").innerText = hot;
+            document.getElementById("warmCount").innerText = warm;
+            document.getElementById("coldCount").innerText = cold;
+            document.getElementById("totalCount").innerText = data.length;
+        }
+
+        async function openLead(leadId) {
+            try {
+                // 🔹 remember current lead for admin override
+                currentLeadId = leadId;
+                addActivity(leadId, "🆕 Lead viewed");
+                const res = await fetch(API_BASE + "/leads/" + leadId);
+                const lead = await res.json();
+
+                // Basic info
+                document.getElementById("modalName").innerText = lead.name;
+                document.getElementById("modalEmail").innerText = lead.email;
+                document.getElementById("modalBusiness").innerText = lead.business_sector || "-";
+                document.getElementById("modalSize").innerText = lead.company_size || "-";
+                document.getElementById("modalUrgency").innerText = lead.urgency || "-";
+
+                // 🔥 SMART GMAIL COMPOSE LINK
+                const subject = encodeURIComponent("Quick follow-up on your request");
+                const body = encodeURIComponent(
+                    `Hi ${lead.name},
+
+Thanks for reaching out.
+
+To help us move faster, could you please share:
+• Your estimated budget
+• Preferred timeline
+• Any specific requirements
+
+Looking forward to your response.
+
+Best regards,
+Team`
+                );
+
+                const gmailLink =
+                    `https://mail.google.com/mail/?view=cm&fs=1&to=${lead.email}&su=${subject}&body=${body}`;
+
+                const emailBtn = document.getElementById("sendEmailBtn");
+                emailBtn.href = gmailLink;
+                emailBtn.target = "_blank";
+
+                // 🔥 AUTO MARK AS CONTACTED
+                emailBtn.onclick = async () => {
+                    try {
+                        await fetch(
+                            API_BASE + "/leads/" + currentLeadId + "/contacted",
+                            { method: "PUT" }
+                        );
+                        addActivity(currentLeadId, "📧 Email sent");
+
+                        // Refresh dashboard data
+                        loadLeads();
+                    } catch (err) {
+                        console.error("Failed to mark contacted:", err);
+                    }
+                };
+
+                // Status badge
+                const statusBadge = document.getElementById("modalStatus");
+                statusBadge.innerText = lead.lead_status;
+                statusBadge.className = `status-pill ${lead.lead_status}`;
+
+                // 🔹 sync dropdown with current status (ADMIN OVERRIDE)
+                document.getElementById("statusSelect").value = lead.lead_status;
+
+                // Answers
+                const answersList = document.getElementById("modalAnswers");
+                answersList.innerHTML = "";
+                lead.answers.forEach(a => {
+                    answersList.innerHTML += `
+                <li class="bg-white border border-slate-100 p-3 rounded-xl shadow-sm">
+                    <p class="text-[9px] uppercase font-black text-slate-400 tracking-tighter mb-1">
+                        ${a.question_key.replace(/_/g, ' ')}
+                    </p>
+                    <p class="text-sm text-slate-700 font-medium">${a.answer}</p>
+                </li>`;
+                });
+
+                // Open modal
+                document.getElementById("leadModal").classList.remove("hidden");
+            } catch (err) {
+                console.error("Could not open lead details:", err);
+            }
+        }
+        function addActivity(leadId, text) {
+            if (!activityLog[leadId]) {
+                activityLog[leadId] = [];
+            }
+
+            activityLog[leadId].unshift({
+                text,
+                time: new Date()
+            });
+
+            renderActivity(leadId);
+        }
+
+        function renderActivity(leadId) {
+            const list = document.getElementById("activityTimeline");
+            list.innerHTML = "";
+
+            const activities = activityLog[leadId] || [];
+
+            if (activities.length === 0) {
+                list.innerHTML = `<li class="text-slate-400 text-sm">No activity yet</li>`;
+                return;
+            }
+
+            activities.forEach(a => {
+                list.innerHTML += `
+            <li class="flex items-center gap-2">
+                <span>${a.text}</span>
+                <span class="text-xs text-slate-400">— ${timeAgo(a.time)}</span>
+            </li>
+        `;
+            });
+        }
+
+        function timeAgo(date) {
+            const diff = Math.floor((new Date() - date) / 1000);
+            if (diff < 60) return "just now";
+            if (diff < 3600) return Math.floor(diff / 60) + " min ago";
+            if (diff < 86400) return Math.floor(diff / 3600) + " hr ago";
+            return date.toLocaleDateString();
+        }
+        async function saveStatusOverride() {
+            if (!currentLeadId) return;
+
+            const newStatus = document.getElementById("statusSelect").value;
+
+            try {
+                const res = await fetch(
+                    API_BASE + "/leads/" + currentLeadId + "/status",
+                    {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ lead_status: newStatus })
+                    }
+                );
+
+                if (!res.ok) throw new Error("Update failed");
+
+                // Update modal badge instantly
+                const statusBadge = document.getElementById("modalStatus");
+                statusBadge.innerText = newStatus;
+                statusBadge.className = `status-pill ${newStatus}`;
+
+                addActivity(currentLeadId, `🔄 Priority changed to ${newStatus}`);
+
+                // Refresh table + summary cards
+                loadLeads();
+
+            } catch (err) {
+                console.error("Status update failed:", err);
+                alert("Could not update lead status");
+            }
+        }
+
+
+        function closeModal() {
+            document.getElementById("leadModal").classList.add("hidden");
+        }
+
+        loadLeads();
+    </script>
+</body>
+
+</html>
